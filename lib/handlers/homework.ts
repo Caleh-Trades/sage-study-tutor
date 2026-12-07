@@ -12,7 +12,7 @@ import {
 } from "@/lib/handlers/recover-session";
 import { computeHomeworkBudget } from "@/lib/homework/budget";
 import { flattenConcepts } from "@/lib/lesson/state-machine";
-import { ensureSessionId, getSessionId } from "@/lib/session";
+import { resolveOwnerId } from "@/lib/session";
 
 const fail = (status: number, error: string) =>
   Response.json({ error }, { status });
@@ -66,9 +66,7 @@ function normalizeQuestions(
 }
 
 export async function POST(req: Request) {
-  const ownerId = isUsingExternalPostgres
-    ? await getSessionId()
-    : ((await getSessionId()) ?? (await ensureSessionId()));
+  const ownerId = await resolveOwnerId({ createGuest: !isUsingExternalPostgres });
   if (!ownerId) return fail(401, "Session not initialized.");
 
   let body: {

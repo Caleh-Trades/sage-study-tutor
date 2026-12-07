@@ -4,7 +4,7 @@ import { db, schema } from "@/lib/db";
 import { sanitizeApiErrorMessage, stripNullBytes } from "@/lib/db/sanitize";
 import { chunkPages } from "@/lib/pdf/chunk";
 import { extractPdf } from "@/lib/pdf/extract";
-import { ensureSessionId } from "@/lib/session";
+import { resolveOwnerId } from "@/lib/session";
 import { putFile } from "@/lib/storage";
 
 const MAX_BYTES = 25 * 1024 * 1024; // 25 MB
@@ -25,7 +25,7 @@ function friendlyError(e: unknown) {
 }
 
 export async function POST(req: Request) {
-  const ownerId = await ensureSessionId();
+  const ownerId = await resolveOwnerId({ createGuest: true });
 
   let form: FormData;
   try {

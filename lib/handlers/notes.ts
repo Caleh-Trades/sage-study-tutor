@@ -4,7 +4,7 @@ import { generateNotesFromChunks } from "@/lib/ai/notes-generator";
 import { normalizeNotesIds, NotesSchema } from "@/lib/ai/schemas";
 import { db, isUsingExternalPostgres, schema } from "@/lib/db";
 import { sanitizeApiErrorMessage, stripNullBytes } from "@/lib/db/sanitize";
-import { ensureSessionId, getSessionId } from "@/lib/session";
+import { resolveOwnerId } from "@/lib/session";
 
 const fail = (status: number, error: string) =>
   Response.json({ error }, { status });
@@ -27,7 +27,7 @@ interface DocumentBackup {
 }
 
 async function requireOwnedDocument(documentId: string) {
-  const ownerId = await getSessionId();
+  const ownerId = await resolveOwnerId();
   if (!ownerId) return { doc: null, ownerId: null };
   const doc = await db.query.documents.findFirst({
     where: and(
@@ -66,7 +66,7 @@ async function recoverDocumentForNotes(
 
   if (validChunks.length === 0) return null;
 
-  const ownerId = await ensureSessionId();
+  const ownerId = await resolveOwnerId({ createGuest: true });
   const safeFilename =
     (typeof backup.filename === "string" && backup.filename.slice(0, 200)) ||
     "Study Document.pdf";
@@ -259,7 +259,7 @@ export async function PUT(req: Request) {
 
   let { doc } = await requireOwnedDocument(body.documentId);
   if (!doc && !isUsingExternalPostgres) {
-    const ownerId = await ensureSessionId();
+    const ownerId = await resolveOwnerId({ createGuest: true });
     const safeFilename = stripNullBytes(
       body.filename || parsed.data.title || "Study Document.pdf",
     ).slice(0, 200);

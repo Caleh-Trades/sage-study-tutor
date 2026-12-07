@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { NotesWorkspace } from "@/components/notes/NotesWorkspace";
 import { db, ensureDbReady, isUsingExternalPostgres, schema } from "@/lib/db";
-import { getSessionId } from "@/lib/session";
+import { resolveOwnerId } from "@/lib/session";
 
 export default function NotesPage({ params }: PageProps<"/documents/[docId]/notes">) {
   return (
@@ -20,7 +20,7 @@ async function NotesContent({
   params,
 }: Pick<PageProps<"/documents/[docId]/notes">, "params">) {
   const { docId } = await params;
-  const ownerId = await getSessionId();
+  const ownerId = await resolveOwnerId();
   if (!ownerId && isUsingExternalPostgres) notFound();
   await ensureDbReady();
 

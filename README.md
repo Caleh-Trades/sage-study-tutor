@@ -14,23 +14,41 @@ Upload a PDF → AI-generated study notes → interactive 1-on-1 lesson → pers
 | 5. Split-screen lesson UI, progress bar & quick actions | ✅ |
 | 6. Personalized weighted homework generation | ✅ |
 | 7. Instant grading, mastery scores & weak-concept re-study | ✅ |
-| 8. Polish, auth, OCR & spaced repetition | planned |
+| 8. Accounts & saved lessons | ✅ (OCR & spaced repetition still planned) |
 
 ## Getting started
 
 ```bash
 pnpm install
 cp .env.example .env.local      # ensure AI_GATEWAY_API_KEY is available in env
-docker compose up -d            # local Postgres on :5432
-pnpm db:push                    # create tables
+docker compose up -d            # optional local Postgres on :5432
+pnpm db:push                    # create tables when using Postgres
 pnpm dev                        # http://localhost:3000
 ```
 
+Without `DATABASE_URL`, local development uses an embedded database and accounts still work on that machine. Production needs the variables in [Accounts](#accounts).
+
 ## Scripts
 
-- `pnpm test` — PDF chunker, lesson state machine, and homework grading/budget tests
+- `pnpm test` — PDF chunker, lesson state machine, homework grading, and account claim tests
 - `pnpm fixtures` — regenerate `tests/fixtures/*.pdf`
 - `pnpm db:studio` — browse the database
+
+## Accounts
+
+Guests can upload a PDF and study without an account. Lessons they attend are kept for that browser. **Create account** or **Sign in** (header, or **Save lesson** during a lesson) moves those lessons onto the account. Open **Lessons** to continue one later. Signing out leaves the saved lessons on the account.
+
+The live site cannot share accounts across devices until these Vercel environment variables are set. Do not commit the secret. Hobby-compatible Postgres is enough; this does not need a paid plan.
+
+| Variable | Where | Value |
+|---|---|---|
+| `DATABASE_URL` | Production and Preview | Postgres connection string. A free Neon database from the Vercel Marketplace works. A localhost URL is ignored on Vercel. |
+| `BETTER_AUTH_SECRET` | Production and Preview | `openssl rand -base64 32` |
+| `BETTER_AUTH_URL` | Production only | `https://sage-study-tutor.vercel.app` |
+
+Leave `BETTER_AUTH_URL` unset for Preview and local development. Auth tables are created when the app starts, so a separate migration is not required after `DATABASE_URL` is set. Redeploy once the variables exist.
+
+Until that database is connected, the production deployment keeps the guest study flow and shows account creation as unavailable.
 
 ## Layout
 

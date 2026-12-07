@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { installAudioUnlockListeners } from "@/lib/audio-player";
+import { AccountMenu } from "@/components/auth/AccountMenu";
 import { ThemeControls } from "./ThemeControls";
 
 export function SiteHeader() {
@@ -30,7 +31,10 @@ export function SiteHeader() {
           <span>Sage</span>
         </Link>
 
-        <ThemeControls compact />
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <AccountMenu />
+          <ThemeControls compact />
+        </div>
       </div>
     </header>
   );
