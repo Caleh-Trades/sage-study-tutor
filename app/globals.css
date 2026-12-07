@@ -1,0 +1,233 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+:root.theme-warm {
+  color-scheme: light;
+  --background: #fbf8f1;
+  --foreground: #1f1b16;
+  --color-white: #fffdf8;
+  --color-zinc-50: #f6f1e5;
+  --color-zinc-100: #efe8d8;
+  --color-zinc-200: #dfd6c3;
+  --color-zinc-300: #ccc0a9;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --background: #0a0a0a;
+  --foreground: #ededed;
+}
+
+:root[data-palette="ocean"] {
+  --color-indigo-50: oklch(97.7% 0.013 236.62);
+  --color-indigo-100: oklch(95.1% 0.026 236.824);
+  --color-indigo-200: oklch(90.1% 0.058 230.902);
+  --color-indigo-300: oklch(82.8% 0.111 230.318);
+  --color-indigo-400: oklch(74.6% 0.16 232.661);
+  --color-indigo-500: oklch(68.5% 0.169 237.323);
+  --color-indigo-600: oklch(58.8% 0.158 241.966);
+  --color-indigo-700: oklch(50% 0.134 242.749);
+  --color-indigo-800: oklch(44.3% 0.11 240.79);
+  --color-indigo-900: oklch(39.1% 0.09 240.876);
+  --color-indigo-950: oklch(29.3% 0.066 243.157);
+}
+
+:root[data-palette="emerald"] {
+  --color-indigo-50: oklch(97.9% 0.021 166.113);
+  --color-indigo-100: oklch(95% 0.052 163.051);
+  --color-indigo-200: oklch(90.5% 0.093 164.15);
+  --color-indigo-300: oklch(84.5% 0.143 164.978);
+  --color-indigo-400: oklch(76.5% 0.177 163.223);
+  --color-indigo-500: oklch(69.6% 0.17 162.48);
+  --color-indigo-600: oklch(59.6% 0.145 163.225);
+  --color-indigo-700: oklch(50.8% 0.118 165.612);
+  --color-indigo-800: oklch(43.2% 0.095 166.913);
+  --color-indigo-900: oklch(37.8% 0.077 168.94);
+  --color-indigo-950: oklch(26.2% 0.051 172.552);
+}
+
+:root[data-palette="rose"] {
+  --color-indigo-50: oklch(96.9% 0.015 12.422);
+  --color-indigo-100: oklch(94.1% 0.03 12.58);
+  --color-indigo-200: oklch(89.2% 0.058 10.001);
+  --color-indigo-300: oklch(81% 0.117 11.638);
+  --color-indigo-400: oklch(71.2% 0.194 13.428);
+  --color-indigo-500: oklch(64.5% 0.246 16.439);
+  --color-indigo-600: oklch(58.6% 0.253 17.585);
+  --color-indigo-700: oklch(51.4% 0.222 16.935);
+  --color-indigo-800: oklch(45.5% 0.188 13.697);
+  --color-indigo-900: oklch(41% 0.159 10.272);
+  --color-indigo-950: oklch(27.1% 0.105 12.094);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+/* ------------------------------------------------------------------ */
+/* Glassmorphism                                                        */
+/* ------------------------------------------------------------------ */
+
+:root {
+  --glass-bg: rgb(255 255 255 / 0.55);
+  --glass-bg-soft: rgb(255 255 255 / 0.38);
+  --glass-bg-strong: rgb(255 255 255 / 0.72);
+  --glass-border: rgb(255 255 255 / 0.65);
+  --glass-border-strong: rgb(15 23 42 / 0.1);
+  --glass-shadow: 0 8px 32px -8px rgb(31 38 135 / 0.18),
+    inset 0 1px 0 rgb(255 255 255 / 0.7);
+  --glass-blur: 18px;
+  --blob-a: color-mix(in oklch, var(--color-indigo-400) 55%, transparent);
+  --blob-b: color-mix(in oklch, oklch(78% 0.15 330) 45%, transparent);
+  --blob-c: color-mix(in oklch, oklch(82% 0.12 200) 50%, transparent);
+}
+
+:root.theme-warm {
+  --glass-bg: rgb(255 251 242 / 0.6);
+  --glass-bg-soft: rgb(255 248 235 / 0.42);
+  --glass-bg-strong: rgb(255 252 245 / 0.78);
+  --glass-border: rgb(255 250 240 / 0.7);
+  --glass-border-strong: rgb(80 60 30 / 0.14);
+  --glass-shadow: 0 8px 32px -8px rgb(120 80 30 / 0.18),
+    inset 0 1px 0 rgb(255 255 255 / 0.6);
+  --blob-a: color-mix(in oklch, var(--color-indigo-300) 50%, transparent);
+  --blob-b: color-mix(in oklch, oklch(82% 0.13 65) 65%, transparent);
+  --blob-c: color-mix(in oklch, oklch(80% 0.11 25) 55%, transparent);
+}
+
+:root.dark {
+  --glass-bg: rgb(24 24 32 / 0.5);
+  --glass-bg-soft: rgb(40 40 52 / 0.38);
+  --glass-bg-strong: rgb(20 20 28 / 0.72);
+  --glass-border: rgb(255 255 255 / 0.1);
+  --glass-border-strong: rgb(255 255 255 / 0.16);
+  --glass-shadow: 0 8px 32px -8px rgb(0 0 0 / 0.55),
+    inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --blob-a: color-mix(in oklch, var(--color-indigo-600) 45%, transparent);
+  --blob-b: color-mix(in oklch, oklch(45% 0.18 320) 40%, transparent);
+  --blob-c: color-mix(in oklch, oklch(45% 0.12 220) 40%, transparent);
+}
+
+html {
+  background: var(--background);
+}
+
+body {
+  background: transparent;
+  color: var(--foreground);
+}
+
+/* Fixed, palette-aware colour field behind the frosted glass.
+   (A fixed pseudo-element works on iPad Safari, unlike background-attachment.) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -10%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 45% at 12% 18%, var(--blob-a), transparent 70%),
+    radial-gradient(38% 42% at 88% 12%, var(--blob-b), transparent 70%),
+    radial-gradient(45% 50% at 75% 88%, var(--blob-c), transparent 70%),
+    radial-gradient(35% 40% at 20% 85%, var(--blob-a), transparent 70%),
+    var(--background);
+  filter: saturate(1.1);
+}
+
+@layer utilities {
+  /* Solid surfaces become frosted panes. */
+  .bg-white,
+  .bg-white\/80,
+  .bg-white\/85,
+  .bg-white\/90,
+  .bg-zinc-50,
+  .dark\:bg-zinc-950,
+  .dark\:bg-zinc-950\/60,
+  .dark\:bg-zinc-950\/85 {
+    background-color: var(--glass-bg);
+  }
+
+  .bg-zinc-100,
+  .bg-zinc-100\/90,
+  .bg-zinc-50\/60,
+  .bg-zinc-50\/70,
+  .bg-zinc-50\/80,
+  .dark\:bg-zinc-900,
+  .dark\:bg-zinc-900\/40,
+  .dark\:bg-zinc-900\/50,
+  .dark\:bg-zinc-900\/60,
+  .dark\:bg-zinc-900\/70 {
+    background-color: var(--glass-bg-soft);
+  }
+
+  .bg-indigo-50,
+  .bg-indigo-50\/40,
+  .bg-indigo-50\/60,
+  .bg-indigo-50\/70,
+  .bg-indigo-50\/75 {
+    background-color: color-mix(in oklch, var(--color-indigo-50) 55%, transparent);
+  }
+  .dark .bg-indigo-50,
+  .dark .bg-indigo-50\/40,
+  .dark .bg-indigo-50\/60,
+  .dark .bg-indigo-50\/70,
+  .dark .bg-indigo-50\/75 {
+    background-color: color-mix(in oklch, var(--color-indigo-950) 45%, transparent);
+  }
+
+  .hover\:bg-zinc-50:hover,
+  .hover\:bg-zinc-100:hover,
+  .dark\:hover\:bg-zinc-900:hover,
+  .dark\:hover\:bg-zinc-800:hover {
+    background-color: var(--glass-bg-strong);
+  }
+
+  /* Frosted blur + soft light edge on panels, cards, pills and inputs. */
+  :is(.rounded-xl, .rounded-2xl, .rounded-3xl, .rounded-full, .rounded-lg):is(
+      .bg-white,
+      .bg-white\/80,
+      .bg-white\/85,
+      .bg-white\/90,
+      .bg-zinc-50,
+      .bg-zinc-100,
+      .bg-zinc-100\/90,
+      .bg-zinc-50\/80,
+      .bg-indigo-50,
+      .bg-indigo-50\/70,
+      .bg-transparent,
+      .border-zinc-200
+    ),
+  header.backdrop-blur-md {
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  }
+
+  :is(.rounded-xl, .rounded-2xl, .rounded-3xl).border-zinc-200 {
+    box-shadow: var(--glass-shadow);
+  }
+  :is(.rounded-xl, .rounded-2xl, .rounded-3xl).border-zinc-200:not([class*="bg-"]) {
+    background-color: var(--glass-bg);
+  }
+
+  /* Hairline glass borders instead of grey lines. */
+  .border-zinc-100,
+  .border-zinc-200,
+  .border-zinc-200\/80,
+  .dark\:border-zinc-800 {
+    border-color: var(--glass-border);
+  }
+  .border-zinc-300,
+  .dark\:border-zinc-700 {
+    border-color: var(--glass-border-strong);
+  }
+}
