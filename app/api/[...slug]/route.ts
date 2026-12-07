@@ -8,6 +8,7 @@ import * as lessonStartHandler from "@/lib/handlers/lesson-start";
 import * as notesHandler from "@/lib/handlers/notes";
 import * as notesPdfHandler from "@/lib/handlers/notes-pdf";
 import * as ttsHandler from "@/lib/handlers/tts";
+import * as uploadBlobHandler from "@/lib/handlers/upload-blob";
 import * as uploadHandler from "@/lib/handlers/upload";
 
 export const maxDuration = 60;
@@ -29,6 +30,8 @@ export async function GET(req: Request, context: RouteContext) {
       return notesPdfHandler.GET(req);
     case "lesson/session":
       return lessonSessionHandler.GET(req);
+    case "upload":
+      return uploadHandler.GET();
     default:
       return notFound();
   }
@@ -40,6 +43,8 @@ export async function POST(req: Request, context: RouteContext) {
   switch (path) {
     case "upload":
       return uploadHandler.POST(req);
+    case "upload/blob":
+      return uploadBlobHandler.POST(req);
     case "notes":
       return notesHandler.POST(req);
     case "notes/pdf":

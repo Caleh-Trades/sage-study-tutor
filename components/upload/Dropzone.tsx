@@ -1,5 +1,6 @@
 "use client";
 
+import { upload as uploadToBlob } from "@vercel/blob/client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useDropzone } from "react-dropzone";
@@ -8,6 +9,13 @@ import {
   type CachedChunkItem,
 } from "@/lib/client-cache";
 import { readJsonSafe } from "@/lib/http";
+import {
+  blobUploadErrorMessage,
+  chooseUploadMode,
+  DIRECT_UPLOAD_MAX_BYTES,
+  MAX_PDF_BYTES,
+  pdfBlobPath,
+} from "@/lib/upload-limits";
 
 type State =
   | { kind: "idle" }
@@ -24,16 +32,66 @@ interface UploadResponse {
   error?: string;
 }
 
+interface UploadConfig {
+  sessionId: string;
+  directMaxBytes: number;
+  blob?: boolean;
+}
+
+async function loadUploadConfig(): Promise<UploadConfig> {
+  const res = await fetch("/api/upload");
+  const { data, errorText } = await readJsonSafe<UploadConfig & { error?: string }>(res);
+  if (!res.ok || !data?.sessionId || typeof data.directMaxBytes !== "number") {
+    throw new Error(errorText ?? data?.error ?? "Could not start the upload.");
+  }
+  return data;
+}
+
 export function Dropzone() {
   const router = useRouter();
   const [state, setState] = useState<State>({ kind: "idle" });
 
-  async function upload(file: File) {
-    setState({ kind: "uploading", filename: file.name });
+  async function postDirect(file: File) {
     const body = new FormData();
     body.append("file", file);
+    return fetch("/api/upload", { method: "POST", body });
+  }
+
+  async function postViaBlob(file: File, config: UploadConfig) {
+    const pathname = pdfBlobPath(config.sessionId, crypto.randomUUID());
+    if (!pathname) throw new Error("Could not start the upload.");
+    let blob: { pathname: string };
     try {
-      const res = await fetch("/api/upload", { method: "POST", body });
+      blob = await uploadToBlob(pathname, file, {
+        access: "private",
+        handleUploadUrl: "/api/upload/blob",
+        contentType: "application/pdf",
+        multipart: file.size > 8 * 1024 * 1024,
+      });
+    } catch (error) {
+      throw new Error(blobUploadErrorMessage(error));
+    }
+    return fetch("/api/upload", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pathname: blob.pathname, filename: file.name }),
+    });
+  }
+
+  async function upload(file: File) {
+    setState({ kind: "uploading", filename: file.name });
+    try {
+      const config = file.size > DIRECT_UPLOAD_MAX_BYTES ? await loadUploadConfig() : null;
+      const mode = chooseUploadMode(file.size, config?.directMaxBytes);
+      if (mode === "reject") {
+        throw new Error(file.size > MAX_PDF_BYTES ? "PDF is larger than 25 MB." : "The file is empty.");
+      }
+      if (mode === "blob" && !config?.blob) {
+        throw new Error(
+          "This PDF is larger than 4 MB. Larger files upload directly to storage, which is not set up on this server.",
+        );
+      }
+      const res = mode === "blob" && config ? await postViaBlob(file, config) : await postDirect(file);
       const { data, errorText } = await readJsonSafe<UploadResponse>(res);
       if (!res.ok || !data?.documentId) {
         throw new Error(errorText ?? data?.error ?? "Upload failed.");
@@ -84,7 +142,7 @@ export function Dropzone() {
         {busy ? (
           <p className="flex items-center gap-2 font-medium">
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" />
-            Reading “{state.filename}”…
+            Uploading “{state.filename}”…
           </p>
         ) : (
           <>
