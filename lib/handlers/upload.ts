@@ -1,3 +1,4 @@
+import { del, get } from "@vercel/blob";
 import { eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { db, schema } from "@/lib/db";
@@ -6,8 +7,11 @@ import { chunkPages } from "@/lib/pdf/chunk";
 import { extractPdf } from "@/lib/pdf/extract";
 import { ensureSessionId } from "@/lib/session";
 import { putFile } from "@/lib/storage";
-
-const MAX_BYTES = 25 * 1024 * 1024; // 25 MB
+import {
+  DIRECT_UPLOAD_MAX_BYTES,
+  isOwnedPdfPath,
+  MAX_PDF_BYTES,
+} from "@/lib/upload-limits";
 
 const fail = (status: number, error: string) => Response.json({ error }, { status });
 
@@ -24,37 +28,45 @@ function friendlyError(e: unknown) {
   return sanitizeApiErrorMessage(e, "Failed to process PDF.");
 }
 
-export async function POST(req: Request) {
-  const ownerId = await ensureSessionId();
+export async function GET() {
+  const sessionId = await ensureSessionId();
+  // Off Vercel there is no 4.5 MB body cap, so local dev can post the whole PDF.
+  const directMaxBytes = process.env.VERCEL === "1" ? DIRECT_UPLOAD_MAX_BYTES : MAX_PDF_BYTES;
+  return Response.json({
+    sessionId,
+    maxBytes: MAX_PDF_BYTES,
+    directMaxBytes,
+    blob: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
+  });
+}
 
-  let form: FormData;
-  try {
-    form = await req.formData();
-  } catch {
-    return fail(400, "Expected multipart/form-data with a 'file' field.");
-  }
-  const file = form.get("file");
-  if (!(file instanceof File)) return fail(400, "No file uploaded.");
-  if (file.size === 0) return fail(400, "The file is empty.");
-  if (file.size > MAX_BYTES) return fail(413, "PDF is larger than 25 MB.");
+async function saveExtractedPdf(args: {
+  ownerId: string;
+  filename: string;
+  bytes: Uint8Array;
+  /** When set, the PDF already lives at this Blob pathname. */
+  storageKey?: string;
+}) {
+  const byteSize = args.bytes.byteLength;
+  if (byteSize === 0) return fail(400, "The file is empty.");
+  if (byteSize > MAX_PDF_BYTES) return fail(413, "PDF is larger than 25 MB.");
+  if (!isPdf(args.bytes)) return fail(415, "Only PDF files are supported.");
 
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  if (!isPdf(bytes)) return fail(415, "Only PDF files are supported.");
-
-  const safeFilename = stripNullBytes(file.name.slice(0, 200)) || "document.pdf";
+  const safeFilename = stripNullBytes(args.filename.slice(0, 200)) || "document.pdf";
   const id = nanoid(12);
-  const storageKey = `${ownerId}/${id}.pdf`;
-  await putFile(storageKey, bytes);
+  const storageKey = args.storageKey ?? `${args.ownerId}/${id}.pdf`;
+  if (!args.storageKey) await putFile(storageKey, args.bytes);
+
   await db.insert(schema.documents).values({
     id,
-    ownerId,
+    ownerId: args.ownerId,
     filename: safeFilename,
     storageKey,
-    byteSize: file.size,
+    byteSize,
   });
 
   try {
-    const pdf = await extractPdf(bytes);
+    const pdf = await extractPdf(args.bytes);
     const textChunks = chunkPages(pdf.pages);
     if (textChunks.length === 0) {
       throw new Error(
@@ -98,4 +110,87 @@ export async function POST(req: Request) {
       .where(eq(schema.documents.id, id));
     return fail(422, error);
   }
+}
+
+function blobCompleteBody(value: unknown): { pathname: string; filename: string } | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  if (typeof record.pathname !== "string") return null;
+  const filename = typeof record.filename === "string" ? record.filename : "document.pdf";
+  return { pathname: record.pathname, filename };
+}
+
+async function readPrivatePdf(pathname: string): Promise<Uint8Array | Response> {
+  let blocked: unknown;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      const result = await get(pathname, { access: "private", useCache: false });
+      if (result?.statusCode === 200) {
+        if (result.blob.size > MAX_PDF_BYTES) {
+          await del(pathname).catch(() => undefined);
+          return fail(413, "PDF is larger than 25 MB.");
+        }
+        return new Uint8Array(await new Response(result.stream).arrayBuffer());
+      }
+    } catch (error) {
+      const raw = error instanceof Error ? error.message : "";
+      if (/credentials|BLOB_READ_WRITE_TOKEN|No token/i.test(raw)) {
+        blocked = error;
+        break;
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200 * 2 ** attempt));
+  }
+
+  if (blocked) return fail(503, "Large PDF storage is not configured on this server.");
+  return fail(404, "The uploaded PDF could not be found. Please try again.");
+}
+
+async function completeBlobUpload(req: Request, ownerId: string) {
+  let payload: unknown;
+  try {
+    payload = await req.json();
+  } catch {
+    return fail(400, "Expected a JSON upload completion.");
+  }
+  const body = blobCompleteBody(payload);
+  if (!body || !isOwnedPdfPath(body.pathname, ownerId)) {
+    return fail(400, "Invalid upload path.");
+  }
+
+  const bytes = await readPrivatePdf(body.pathname);
+  if (bytes instanceof Response) return bytes;
+  if (!isPdf(bytes)) {
+    await del(body.pathname).catch(() => undefined);
+    return fail(415, "Only PDF files are supported.");
+  }
+  return saveExtractedPdf({
+    ownerId,
+    filename: body.filename,
+    bytes,
+    storageKey: body.pathname,
+  });
+}
+
+async function completeDirectUpload(req: Request, ownerId: string) {
+  let form: FormData;
+  try {
+    form = await req.formData();
+  } catch {
+    return fail(400, "Expected multipart/form-data with a 'file' field.");
+  }
+  const file = form.get("file");
+  if (!(file instanceof File)) return fail(400, "No file uploaded.");
+  if (file.size === 0) return fail(400, "The file is empty.");
+  if (file.size > MAX_PDF_BYTES) return fail(413, "PDF is larger than 25 MB.");
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  return saveExtractedPdf({ ownerId, filename: file.name, bytes });
+}
+
+export async function POST(req: Request) {
+  const ownerId = await ensureSessionId();
+  const contentType = req.headers.get("content-type") ?? "";
+  if (contentType.includes("application/json")) return completeBlobUpload(req, ownerId);
+  return completeDirectUpload(req, ownerId);
 }
