@@ -68,6 +68,18 @@ describe("readJsonSafe", () => {
     );
   });
 
+  it("explains a plain-text Vercel 413 payload limit", async () => {
+    const res = new Response(
+      "Request Entity Too Large\n\nFUNCTION_PAYLOAD_TOO_LARGE\n\niad1::example",
+      { status: 413, headers: { "Content-Type": "text/plain" } },
+    );
+    const out = await readJsonSafe(res);
+    expect(out.data).toBeNull();
+    expect(out.errorText).toBe(
+      "This PDF is larger than the 4.5 MB request limit. Please try a smaller file.",
+    );
+  });
+
   it("handles empty 502 responses gracefully", async () => {
     const res = new Response("", { status: 502 });
     const out = await readJsonSafe(res);

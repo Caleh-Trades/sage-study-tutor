@@ -20,7 +20,9 @@ export async function readJsonSafe<T = Record<string, unknown>>(
         ? null
         : res.status === 504
           ? "The server timed out while generating. Please tap Retry."
-          : `Request failed (HTTP ${res.status}).`,
+          : res.status === 413
+            ? "This PDF is larger than the 4.5 MB request limit. Please try a smaller file."
+            : `Request failed (HTTP ${res.status}).`,
     };
   }
 
@@ -43,6 +45,12 @@ export async function readJsonSafe<T = Record<string, unknown>>(
       return {
         data: null,
         errorText: "The server timed out while generating. Please tap Retry.",
+      };
+    }
+    if (res.status === 413 || /FUNCTION_PAYLOAD_TOO_LARGE|Request Entity Too Large/i.test(text)) {
+      return {
+        data: null,
+        errorText: "This PDF is larger than the 4.5 MB request limit. Please try a smaller file.",
       };
     }
     return {
