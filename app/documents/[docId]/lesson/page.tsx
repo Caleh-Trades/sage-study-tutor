@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { LessonClientLoader } from "@/components/lesson/LessonClientLoader";
 import { LessonWorkspace } from "@/components/lesson/LessonWorkspace";
 import { db, ensureDbReady, isUsingExternalPostgres, schema } from "@/lib/db";
-import { getSessionId } from "@/lib/session";
+import { resolveOwnerId } from "@/lib/session";
 
 export default function LessonPage({
   params,
@@ -30,7 +30,7 @@ async function LessonContent({
   const { docId } = await params;
   const { sessionId } = await searchParams;
   const requestedId = typeof sessionId === "string" ? sessionId : null;
-  const ownerId = await getSessionId();
+  const ownerId = await resolveOwnerId();
   if (!ownerId && isUsingExternalPostgres) notFound();
   await ensureDbReady();
 

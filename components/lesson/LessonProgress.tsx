@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { authClient } from "@/lib/auth-client";
 import { ThemeControls } from "@/components/theme/ThemeControls";
 import type { Notes } from "@/lib/ai/schemas";
 import {
@@ -24,6 +25,8 @@ export function LessonProgress({
 }: LessonProgressProps) {
   const progress = computeProgress(lessonState, notes);
   const current = getCurrentConcept(notes, lessonState.cursor);
+  const { data: session, isPending } = authClient.useSession();
+  const returnTo = `/documents/${documentId}/lesson?sessionId=${sessionId}`;
 
   return (
     <header className="border-b border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-950 sm:px-6">
@@ -87,6 +90,17 @@ export function LessonProgress({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <Link href="/lessons" className="text-sm font-medium text-indigo-600 hover:underline">
+            Lessons
+          </Link>
+          {!isPending && !session && (
+            <Link
+              href={`/sign-up?next=${encodeURIComponent(returnTo)}`}
+              className="text-sm font-medium text-indigo-600 hover:underline"
+            >
+              Save lesson
+            </Link>
+          )}
           <ThemeControls compact />
           <Link
             href={`/documents/${documentId}/homework?sessionId=${sessionId}`}

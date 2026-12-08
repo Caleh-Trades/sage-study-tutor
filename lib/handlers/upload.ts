@@ -5,7 +5,7 @@ import { db, schema } from "@/lib/db";
 import { sanitizeApiErrorMessage, stripNullBytes } from "@/lib/db/sanitize";
 import { chunkPages } from "@/lib/pdf/chunk";
 import { extractPdf } from "@/lib/pdf/extract";
-import { ensureSessionId } from "@/lib/session";
+import { resolveOwnerId } from "@/lib/session";
 import { putFile } from "@/lib/storage";
 import {
   DIRECT_UPLOAD_MAX_BYTES,
@@ -29,11 +29,12 @@ function friendlyError(e: unknown) {
 }
 
 export async function GET() {
-  const sessionId = await ensureSessionId();
+  // Same owner as POST and the Blob token: the account when signed in, otherwise the guest id.
+  const ownerId = await resolveOwnerId({ createGuest: true });
   // Off Vercel there is no 4.5 MB body cap, so local dev can post the whole PDF.
   const directMaxBytes = process.env.VERCEL === "1" ? DIRECT_UPLOAD_MAX_BYTES : MAX_PDF_BYTES;
   return Response.json({
-    sessionId,
+    sessionId: ownerId,
     maxBytes: MAX_PDF_BYTES,
     directMaxBytes,
     blob: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
@@ -189,7 +190,7 @@ async function completeDirectUpload(req: Request, ownerId: string) {
 }
 
 export async function POST(req: Request) {
-  const ownerId = await ensureSessionId();
+  const ownerId = await resolveOwnerId({ createGuest: true });
   const contentType = req.headers.get("content-type") ?? "";
   if (contentType.includes("application/json")) return completeBlobUpload(req, ownerId);
   return completeDirectUpload(req, ownerId);

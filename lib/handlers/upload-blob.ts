@@ -1,6 +1,6 @@
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { sanitizeApiErrorMessage } from "@/lib/db/sanitize";
-import { ensureSessionId } from "@/lib/session";
+import { resolveOwnerId } from "@/lib/session";
 import { isOwnedPdfPath, MAX_PDF_BYTES } from "@/lib/upload-limits";
 
 const fail = (status: number, error: string) => Response.json({ error }, { status });
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
       body,
       request: req,
       onBeforeGenerateToken: async (pathname) => {
-        const ownerId = await ensureSessionId();
+        const ownerId = await resolveOwnerId({ createGuest: true });
         if (!isOwnedPdfPath(pathname, ownerId)) {
           throw new Error("Invalid upload path.");
         }

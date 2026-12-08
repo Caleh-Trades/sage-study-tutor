@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { RecentLessons } from "@/components/lessons/RecentLessons";
 import { Dropzone } from "@/components/upload/Dropzone";
 
 const steps = [
@@ -19,6 +21,9 @@ export default function Home() {
         </p>
       </div>
       <Dropzone />
+      <Suspense fallback={null}>
+        <RecentLessons />
+      </Suspense>
       <ol className="grid w-full grid-cols-2 gap-4 sm:grid-cols-4">
         {steps.map((s, i) => (
           <li key={s.title} className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">

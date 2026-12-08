@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DocumentDetailClient } from "@/components/upload/DocumentDetailClient";
 import { db, ensureDbReady, isUsingExternalPostgres, schema } from "@/lib/db";
-import { getSessionId } from "@/lib/session";
+import { resolveOwnerId } from "@/lib/session";
 
 export default function DocumentPage({ params }: PageProps<"/documents/[docId]">) {
   return (
@@ -21,7 +21,7 @@ export default function DocumentPage({ params }: PageProps<"/documents/[docId]">
 
 async function DocumentDetail({ params }: Pick<PageProps<"/documents/[docId]">, "params">) {
   const { docId } = await params;
-  const ownerId = await getSessionId();
+  const ownerId = await resolveOwnerId();
   if (!ownerId && isUsingExternalPostgres) notFound();
   await ensureDbReady();
 

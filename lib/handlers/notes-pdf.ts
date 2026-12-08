@@ -5,7 +5,7 @@ import { NotesSchema } from "@/lib/ai/schemas";
 import { db, schema } from "@/lib/db";
 import { sanitizeApiErrorMessage, stripNullBytes } from "@/lib/db/sanitize";
 import { generateStudyNotesPdf } from "@/lib/pdf/notes-pdf";
-import { getSessionId } from "@/lib/session";
+import { resolveOwnerId } from "@/lib/session";
 
 const fail = (status: number, error: string) =>
   Response.json({ error }, { status });
@@ -21,7 +21,7 @@ function sanitizeFilenameBase(name: string) {
 
 export async function GET(req: Request) {
   try {
-    const ownerId = await getSessionId();
+    const ownerId = await resolveOwnerId();
     if (!ownerId) return fail(401, "Session not initialized.");
 
     const { searchParams } = new URL(req.url);

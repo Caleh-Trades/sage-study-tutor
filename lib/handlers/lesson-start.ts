@@ -8,16 +8,14 @@ import {
   createInitialLessonState,
   filterNotesByConcepts,
 } from "@/lib/lesson/state-machine";
-import { ensureSessionId, getSessionId } from "@/lib/session";
+import { resolveOwnerId } from "@/lib/session";
 
 const fail = (status: number, error: string) =>
   Response.json({ error }, { status });
 
 export async function POST(req: Request) {
   try {
-    const ownerId = isUsingExternalPostgres
-      ? await getSessionId()
-      : ((await getSessionId()) ?? (await ensureSessionId()));
+    const ownerId = await resolveOwnerId({ createGuest: !isUsingExternalPostgres });
     if (!ownerId) return fail(401, "Session not initialized.");
 
     let body: {

@@ -1,12 +1,12 @@
 import { and, asc, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { getSessionId } from "@/lib/session";
+import { resolveOwnerId } from "@/lib/session";
 
 const fail = (status: number, error: string) =>
   Response.json({ error }, { status });
 
 export async function GET(req: Request) {
-  const ownerId = await getSessionId();
+  const ownerId = await resolveOwnerId();
   if (!ownerId) return fail(401, "Session not initialized.");
 
   const { searchParams } = new URL(req.url);
